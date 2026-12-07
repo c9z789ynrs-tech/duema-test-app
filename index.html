@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="デュエマ検証">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>デュエマ検証</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#151f30;--panel2:#1c2a3e;--line:#2b3b52;--txt:#f3f6fb;--muted:#aab7c8;--accent:#7dd3fc;--green:#86efac;--red:#fca5a5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",sans-serif;padding:env(safe-area-inset-top) 14px calc(22px + env(safe-area-inset-bottom))}
+main{max-width:680px;margin:auto}.top{padding:22px 4px 12px}.eyebrow{color:var(--accent);font-size:12px;letter-spacing:.12em}h1{font-size:25px;margin:5px 0}h2{font-size:17px;margin:0 0 14px}.sub{color:var(--muted);font-size:13px}
+nav{display:flex;gap:8px;position:sticky;top:0;background:#0b1220ee;padding:9px 0;z-index:2}
+nav button{flex:1}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+button,.btn{border:0;border-radius:11px;background:var(--panel2);color:var(--txt);padding:12px 14px;font-size:14px;font-weight:650}
+button.primary{background:#0e7490;color:white}button.active{outline:2px solid var(--accent);background:#164e63}button.danger{background:#51252d;color:#fecaca}
+label{display:block;color:var(--muted);font-size:12px;margin:12px 0 6px}input,select,textarea{width:100%;border:1px solid var(--line);background:#0d1726;color:var(--txt);border-radius:10px;padding:12px;font:inherit}textarea{min-height:76px;resize:vertical}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.stat{background:#0d1726;border:1px solid var(--line);border-radius:12px;padding:12px}.stat strong{display:block;font-size:24px;margin-top:5px}.stat span{color:var(--muted);font-size:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.record{padding:12px 0;border-bottom:1px solid var(--line)}.record:last-child{border:0}.record b{font-size:14px}.record small{color:var(--muted);display:block;margin-top:4px;line-height:1.5}.pill{display:inline-block;border-radius:99px;background:#26384e;padding:4px 8px;font-size:11px;color:#dbeafe;margin-right:4px}
+.hidden{display:none!important}.muted{color:var(--muted)}.actions{display:flex;gap:7px;margin-top:9px}.actions button{padding:8px 11px;font-size:12px}.empty{text-align:center;color:var(--muted);padding:22px 8px}
+footer{color:var(--muted);font-size:11px;text-align:center;padding:18px 8px}
+@media(min-width:560px){.stats{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="eyebrow">PERSONAL PLAYTEST TRACKER</div><h1>デュエマ検証</h1><div class="sub">クロスファイア ＋ ゾロ・ア・スタート</div></header>
+<nav><button class="active" data-tab="record">記録</button><button data-tab="stats">集計</button><button data-tab="data">データ管理</button></nav>
+
+<section id="record">
+<div class="panel">
+<h2 id="formTitle">試合を記録</h2>
+<input type="hidden" id="editId">
+<div class="grid">
+<div><label>対戦日</label><input id="date" type="date"></div>
+<div><label>先攻・後攻</label><select id="order"><option value="指定なし">指定なし</option><option>先攻</option><option>後攻</option></select></div>
+</div>
+<label>対戦相手</label><select id="opponent">
+<option>指定なし</option><option>火ゼロジョーカーズ</option><option>光火自然レッドゾーン</option><option>創世竜ループ</option><option>水闇自然生徒会</option><option>フィオナアカシック</option><option>その他</option>
+</select>
+<label>ゾロ・ア・スタートの着地ターン</label>
+<select id="turn"><option value="3">3ターン目</option><option value="4">4ターン目</option><option value="5">5ターン目以降</option><option value="0">未着地</option></select>
+<div id="failureWrap" class="hidden"><label>着地できなかった主な理由</label><select id="failure"><option>墓地6体不足</option><option>クロスファイア不足</option><option>ゾロ不足</option><option>色事故</option><option>妨害された</option><option>初動不足</option><option>その他</option></select></div>
+<label>メモ（任意）</label><textarea id="memo" placeholder="初手、動き、相手の妨害、気づいたことなど"></textarea>
+<div class="row" style="margin-top:14px"><button class="primary" id="save">記録を追加</button><button id="cancelEdit" class="hidden">編集をやめる</button></div>
+</div>
+<div class="panel"><div class="row"><h2 style="margin:0">試合履歴</h2><span class="muted" id="countLabel" style="text-align:right;font-size:12px"></span></div><div id="history"></div></div>
+</section>
+
+<section id="stats" class="hidden">
+<div class="panel"><h2>着地実績</h2><div class="stats" id="statsGrid"></div></div>
+<div class="panel"><h2>失敗原因</h2><div id="failureStats" class="muted">まだ記録がありません。</div></div>
+<div class="panel"><h2>対面別の着地率</h2><div id="opponentStats" class="muted">まだ記録がありません。</div></div>
+</section>
+
+<section id="data" class="hidden">
+<div class="panel"><h2>バックアップ・復元</h2><p class="sub">記録はこのiPhoneのブラウザ内に保存されます。Safariの履歴・Webサイトデータを消す前や、機種変更前にはバックアップしてください。</p>
+<div class="row"><button class="primary" id="exportJson">バックアップを書き出す</button><button id="exportCsv">CSVを書き出す</button></div>
+<label>バックアップファイルから復元</label><input type="file" id="importFile" accept=".json,application/json">
+<p class="sub">復元すると現在の記録に追加されます。同じIDの記録は重複登録しません。</p>
+</div>
+<div class="panel"><h2>データ初期化</h2><button class="danger" id="clearAll">全記録を削除</button></div>
+<div class="panel"><h2>このアプリについて</h2><p class="sub">個人用の試作版です。データは外部サーバーへ送信しません。ブラウザの保存領域に依存するため、定期的なバックアップをおすすめします。</p></div>
+</section>
+<footer>個人用デュエマ検証ツール · データは端末内に保存</footer>
+</main>
+<script>
+const KEY='duema-playtest-v1';
+let records=load();
+const $=id=>document.getElementById(id);
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return []}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(records));render()}
+function today(){return new Date().toISOString().slice(0,10)}
+$('date').value=today();
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));['record','stats','data'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));render()}));
+$('turn').addEventListener('change',()=> $('failureWrap').classList.toggle('hidden',$('turn').value!=='0'));
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function resetForm(){ $('editId').value='';$('date').value=today();$('order').value='指定なし';$('opponent').value='指定なし';$('turn').value='3';$('failureWrap').classList.add('hidden');$('memo').value='';$('formTitle').textContent='試合を記録';$('save').textContent='記録を追加';$('cancelEdit').classList.add('hidden')}
+$('cancelEdit').onclick=resetForm;
+$('save').onclick=()=>{
+ const turn=Number($('turn').value), id=$('editId').value;
+ const item={id:id||((crypto.randomUUID&&crypto.randomUUID())||String(Date.now()+Math.random())),date:$('date').value||today(),order:$('order').value,opponent:$('opponent').value,turn,failure:turn===0?$('failure').value:'',memo:$('memo').value.trim()};
+ if(id){records=records.map(r=>r.id===id?item:r)}else records.unshift(item);
+ resetForm();persist();
+};
+function edit(id){const r=records.find(x=>x.id===id);if(!r)return;$('editId').value=r.id;$('date').value=r.date;$('order').value=r.order;$('opponent').value=r.opponent;$('turn').value=String(r.turn);$('failureWrap').classList.toggle('hidden',r.turn!==0);if(r.failure)$('failure').value=r.failure;$('memo').value=r.memo;$('formTitle').textContent='試合記録を編集';$('save').textContent='変更を保存';$('cancelEdit').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}
+function del(id){if(confirm('この試合記録を削除しますか？')){records=records.filter(r=>r.id!==id);persist()}}
+function render(){
+ $('countLabel').textContent=records.length+'試合';
+ $('history').innerHTML=records.length?records.map(r=>`<div class="record"><b>${esc(r.date)} · ${esc(r.opponent)}</b><small><span class="pill">${esc(r.order)}</span><span class="pill">${r.turn===0?'未着地':r.turn===5?'5ターン目以降':r.turn+'ターン目着地'}</span>${r.failure?'<br>理由：'+esc(r.failure):''}${r.memo?'<br>'+esc(r.memo):''}</small><div class="actions"><button onclick="edit('${esc(r.id)}')">編集</button><button class="danger" onclick="del('${esc(r.id)}')">削除</button></div></div>`).join(''):'<div class="empty">まだ記録がありません。最初の1試合を記録してみよう！</div>';
+ const n=records.length, c=t=>records.filter(r=>r.turn===t).length, reached=c(3)+c(4)+c(5);
+ const vals=[['試行回数',n+'試合'],['3ターン目着地',c(3)+'回'],['4ターン目着地',c(4)+'回'],['3〜4ターン目着地率',n?Math.round((c(3)+c(4))/n*100)+'%':'—'],['5ターン目以降',c(5)+'回'],['未着地',c(0)+'回'],['着地成功率',n?Math.round(reached/n*100)+'%':'—']];
+ $('statsGrid').innerHTML=vals.map(v=>`<div class="stat"><span>${v[0]}</span><strong>${v[1]}</strong></div>`).join('');
+ const fails={};records.filter(r=>r.turn===0).forEach(r=>fails[r.failure||'未分類']=(fails[r.failure||'未分類']||0)+1);
+ $('failureStats').innerHTML=Object.keys(fails).length?Object.entries(fails).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="record">${esc(k)} <b style="float:right">${v}回</b></div>`).join(''):'未着地の記録はありません。';
+ const opp={};records.forEach(r=>{const k=r.opponent;opp[k]??={n:0,ok:0};opp[k].n++;if(r.turn!==0)opp[k].ok++});
+ $('opponentStats').innerHTML=Object.keys(opp).length?Object.entries(opp).map(([k,v])=>`<div class="record">${esc(k)}<small>${v.ok}/${v.n}回 · 着地率 ${Math.round(v.ok/v.n*100)}%</small></div>`).join(''):'まだ記録がありません。';
+}
+function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
+$('exportJson').onclick=()=>download('duema-backup-'+today()+'.json',JSON.stringify(records,null,2),'application/json');
+$('exportCsv').onclick=()=>{const cols=['date','order','opponent','turn','failure','memo'],rows=[cols,...records.map(r=>cols.map(k=>r[k]??''))];const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');download('duema-records-'+today()+'.csv','\ufeff'+csv,'text/csv;charset=utf-8')};
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const arr=JSON.parse(await f.text());if(!Array.isArray(arr))throw Error();const ids=new Set(records.map(r=>r.id));let added=0;arr.forEach(r=>{if(r&&r.id&&!ids.has(r.id)){records.push(r);ids.add(r.id);added++}});persist();alert(added+'件の記録を復元しました。')}catch(err){alert('ファイルを読み込めませんでした。バックアップJSONを選んでください。')}e.target.value=''};
+$('clearAll').onclick=()=>{if(confirm('すべての記録を削除します。この操作は取り消せません。')){records=[];persist();resetForm()}};
+render();
+</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));</script>\n</body></html>
