@@ -19,7 +19,7 @@ nav button{flex:1}.panel{background:var(--panel);border:1px solid var(--line);bo
 button,.btn{border:0;border-radius:11px;background:var(--panel2);color:var(--txt);padding:12px 14px;font-size:14px;font-weight:650}
 button.primary{background:#0e7490;color:white}button.active{outline:2px solid var(--accent);background:#164e63}button.danger{background:#51252d;color:#fecaca}
 label{display:block;color:var(--muted);font-size:12px;margin:12px 0 6px}input,select,textarea{width:100%;border:1px solid var(--line);background:#0d1726;color:var(--txt);border-radius:10px;padding:12px;font:inherit}textarea{min-height:76px;resize:vertical}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.stat{background:#0d1726;border:1px solid var(--line);border-radius:12px;padding:12px}.stat strong{display:block;font-size:24px;margin-top:5px}.stat span{color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cardgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cardgrid input{padding:10px;font-size:14px}.subhead{font-size:13px;color:var(--accent);margin:15px 0 5px;font-weight:700}.hint{font-size:11px;color:var(--muted);margin:4px 0 8px}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.stat{background:#0d1726;border:1px solid var(--line);border-radius:12px;padding:12px}.stat strong{display:block;font-size:24px;margin-top:5px}.stat span{color:var(--muted);font-size:12px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.record{padding:12px 0;border-bottom:1px solid var(--line)}.record:last-child{border:0}.record b{font-size:14px}.record small{color:var(--muted);display:block;margin-top:4px;line-height:1.5}.pill{display:inline-block;border-radius:99px;background:#26384e;padding:4px 8px;font-size:11px;color:#dbeafe;margin-right:4px}
 .hidden{display:none!important}.muted{color:var(--muted)}.actions{display:flex;gap:7px;margin-top:9px}.actions button{padding:8px 11px;font-size:12px}.empty{text-align:center;color:var(--muted);padding:22px 8px}
 footer{color:var(--muted);font-size:11px;text-align:center;padding:18px 8px}
@@ -41,6 +41,13 @@ footer{color:var(--muted);font-size:11px;text-align:center;padding:18px 8px}
 <label>対戦相手</label><select id="opponent">
 <option>指定なし</option><option>火ゼロジョーカーズ</option><option>光火自然レッドゾーン</option><option>創世竜ループ</option><option>水闇自然生徒会</option><option>フィオナアカシック</option><option>その他</option>
 </select>
+<details class="panel" style="margin:14px 0;background:#101a2a" open>
+<summary style="font-weight:700;cursor:pointer;color:var(--accent)">初手・ドロー・マナのカード記録</summary>
+<p class="hint">カード名を入力。空欄のままでも記録できるよ。カード名は略称でもOK。</p>
+<div class="subhead">初手5枚</div><div class="cardgrid" id="handFields"></div>
+<div class="subhead">ターン開始ドロー</div><div class="hint">各ターンの開始時に引いたカードを記録</div><div class="cardgrid" id="drawFields"></div>
+<div class="subhead">マナに置いたカード</div><div class="hint">各ターンにマナゾーンへ置いたカードを記録</div><div class="cardgrid" id="manaFields"></div>
+</details>
 <label>ゾロ・ア・スタートの着地ターン</label>
 <select id="turn"><option value="3">3ターン目</option><option value="4">4ターン目</option><option value="5">5ターン目以降</option><option value="0">未着地</option></select>
 <div id="failureWrap" class="hidden"><label>着地できなかった主な理由</label><select id="failure"><option>墓地6体不足</option><option>クロスファイア不足</option><option>ゾロ不足</option><option>色事故</option><option>妨害された</option><option>初動不足</option><option>その他</option></select></div>
@@ -54,6 +61,7 @@ footer{color:var(--muted);font-size:11px;text-align:center;padding:18px 8px}
 <div class="panel"><h2>着地実績</h2><div class="stats" id="statsGrid"></div></div>
 <div class="panel"><h2>失敗原因</h2><div id="failureStats" class="muted">まだ記録がありません。</div></div>
 <div class="panel"><h2>対面別の着地率</h2><div id="opponentStats" class="muted">まだ記録がありません。</div></div>
+<div class="panel"><h2>カード別の記録回数</h2><p class="hint">初手・ターン開始ドロー・マナ置きに登場したカードを集計</p><div id="cardStats" class="muted">カード記録がありません。</div></div>
 </section>
 
 <section id="data" class="hidden">
@@ -75,22 +83,26 @@ function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){
 function persist(){localStorage.setItem(KEY,JSON.stringify(records));render()}
 function today(){return new Date().toISOString().slice(0,10)}
 $('date').value=today();
+function buildCardFields(){ $('handFields').innerHTML=Array.from({length:5},(_,i)=>`<input id="hand${i}" placeholder="初手 ${i+1}枚目">`).join(''); $('drawFields').innerHTML=Array.from({length:5},(_,i)=>`<input id="draw${i+1}" placeholder="${i+1}ターン目">`).join(''); $('manaFields').innerHTML=Array.from({length:5},(_,i)=>`<input id="mana${i+1}" placeholder="${i+1}ターン目">`).join(''); }
+buildCardFields();
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));['record','stats','data'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));render()}));
 $('turn').addEventListener('change',()=> $('failureWrap').classList.toggle('hidden',$('turn').value!=='0'));
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function resetForm(){ $('editId').value='';$('date').value=today();$('order').value='指定なし';$('opponent').value='指定なし';$('turn').value='3';$('failureWrap').classList.add('hidden');$('memo').value='';$('formTitle').textContent='試合を記録';$('save').textContent='記録を追加';$('cancelEdit').classList.add('hidden')}
+function readCardFields(prefix,count){return Array.from({length:count},(_,i)=>$(prefix+(prefix==='hand'?i:i+1)).value.trim())}
+function writeCardFields(prefix,values,count){for(let i=0;i<count;i++)$(prefix+(prefix==='hand'?i:i+1)).value=(values||[])[i]||''}
+function resetForm(){ $('editId').value='';$('date').value=today();$('order').value='指定なし';$('opponent').value='指定なし';$('turn').value='3';$('failureWrap').classList.add('hidden');$('memo').value='';writeCardFields('hand',[],5);writeCardFields('draw',[],5);writeCardFields('mana',[],5);$('formTitle').textContent='試合を記録';$('save').textContent='記録を追加';$('cancelEdit').classList.add('hidden')}
 $('cancelEdit').onclick=resetForm;
 $('save').onclick=()=>{
  const turn=Number($('turn').value), id=$('editId').value;
- const item={id:id||((crypto.randomUUID&&crypto.randomUUID())||String(Date.now()+Math.random())),date:$('date').value||today(),order:$('order').value,opponent:$('opponent').value,turn,failure:turn===0?$('failure').value:'',memo:$('memo').value.trim()};
+ const item={id:id||((crypto.randomUUID&&crypto.randomUUID())||String(Date.now()+Math.random())),date:$('date').value||today(),order:$('order').value,opponent:$('opponent').value,turn,failure:turn===0?$('failure').value:'',memo:$('memo').value.trim(),hand:readCardFields('hand',5),draws:readCardFields('draw',5),mana:readCardFields('mana',5)};
  if(id){records=records.map(r=>r.id===id?item:r)}else records.unshift(item);
  resetForm();persist();
 };
-function edit(id){const r=records.find(x=>x.id===id);if(!r)return;$('editId').value=r.id;$('date').value=r.date;$('order').value=r.order;$('opponent').value=r.opponent;$('turn').value=String(r.turn);$('failureWrap').classList.toggle('hidden',r.turn!==0);if(r.failure)$('failure').value=r.failure;$('memo').value=r.memo;$('formTitle').textContent='試合記録を編集';$('save').textContent='変更を保存';$('cancelEdit').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}
+function edit(id){const r=records.find(x=>x.id===id);if(!r)return;$('editId').value=r.id;$('date').value=r.date;$('order').value=r.order;$('opponent').value=r.opponent;$('turn').value=String(r.turn);$('failureWrap').classList.toggle('hidden',r.turn!==0);if(r.failure)$('failure').value=r.failure;$('memo').value=r.memo;writeCardFields('hand',r.hand,5);writeCardFields('draw',r.draws,5);writeCardFields('mana',r.mana,5);$('formTitle').textContent='試合記録を編集';$('save').textContent='変更を保存';$('cancelEdit').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}
 function del(id){if(confirm('この試合記録を削除しますか？')){records=records.filter(r=>r.id!==id);persist()}}
 function render(){
  $('countLabel').textContent=records.length+'試合';
- $('history').innerHTML=records.length?records.map(r=>`<div class="record"><b>${esc(r.date)} · ${esc(r.opponent)}</b><small><span class="pill">${esc(r.order)}</span><span class="pill">${r.turn===0?'未着地':r.turn===5?'5ターン目以降':r.turn+'ターン目着地'}</span>${r.failure?'<br>理由：'+esc(r.failure):''}${r.memo?'<br>'+esc(r.memo):''}</small><div class="actions"><button onclick="edit('${esc(r.id)}')">編集</button><button class="danger" onclick="del('${esc(r.id)}')">削除</button></div></div>`).join(''):'<div class="empty">まだ記録がありません。最初の1試合を記録してみよう！</div>';
+ $('history').innerHTML=records.length?records.map(r=>`<div class="record"><b>${esc(r.date)} · ${esc(r.opponent)}</b><small><span class="pill">${esc(r.order)}</span><span class="pill">${r.turn===0?'未着地':r.turn===5?'5ターン目以降':r.turn+'ターン目着地'}</span>${r.failure?'<br>理由：'+esc(r.failure):''}${r.memo?'<br>'+esc(r.memo):''}${(r.hand||[]).some(Boolean)?'<br>初手：'+esc((r.hand||[]).filter(Boolean).join(' / ')):''}${(r.draws||[]).some(Boolean)?'<br>ドロー：'+esc((r.draws||[]).map((x,i)=>x?`${i+1}T:${x}`:null).filter(Boolean).join(' / ')):''}${(r.mana||[]).some(Boolean)?'<br>マナ：'+esc((r.mana||[]).map((x,i)=>x?`${i+1}T:${x}`:null).filter(Boolean).join(' / ')):''}</small><div class="actions"><button onclick="edit('${esc(r.id)}')">編集</button><button class="danger" onclick="del('${esc(r.id)}')">削除</button></div></div>`).join(''):'<div class="empty">まだ記録がありません。最初の1試合を記録してみよう！</div>';
  const n=records.length, c=t=>records.filter(r=>r.turn===t).length, reached=c(3)+c(4)+c(5);
  const vals=[['試行回数',n+'試合'],['3ターン目着地',c(3)+'回'],['4ターン目着地',c(4)+'回'],['3〜4ターン目着地率',n?Math.round((c(3)+c(4))/n*100)+'%':'—'],['5ターン目以降',c(5)+'回'],['未着地',c(0)+'回'],['着地成功率',n?Math.round(reached/n*100)+'%':'—']];
  $('statsGrid').innerHTML=vals.map(v=>`<div class="stat"><span>${v[0]}</span><strong>${v[1]}</strong></div>`).join('');
@@ -98,10 +110,12 @@ function render(){
  $('failureStats').innerHTML=Object.keys(fails).length?Object.entries(fails).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="record">${esc(k)} <b style="float:right">${v}回</b></div>`).join(''):'未着地の記録はありません。';
  const opp={};records.forEach(r=>{const k=r.opponent;opp[k]??={n:0,ok:0};opp[k].n++;if(r.turn!==0)opp[k].ok++});
  $('opponentStats').innerHTML=Object.keys(opp).length?Object.entries(opp).map(([k,v])=>`<div class="record">${esc(k)}<small>${v.ok}/${v.n}回 · 着地率 ${Math.round(v.ok/v.n*100)}%</small></div>`).join(''):'まだ記録がありません。';
+ const cardCounts={};records.forEach(r=>{[['初手',r.hand||[]],['ドロー',r.draws||[]],['マナ',r.mana||[]]].forEach(([zone,arr])=>arr.forEach((name,i)=>{if(name){const k=name.trim();cardCounts[k]??={hand:0,draw:0,mana:0,total:0};cardCounts[k][zone==='初手'?'hand':zone==='ドロー'?'draw':'mana']++;cardCounts[k].total++;}}))});
+ $('cardStats').innerHTML=Object.keys(cardCounts).length?Object.entries(cardCounts).sort((a,b)=>b[1].total-a[1].total).map(([name,v])=>`<div class="record"><b>${esc(name)}</b><small>初手 ${v.hand}回 · ドロー ${v.draw}回 · マナ置き ${v.mana}回</small></div>`).join(''):'カード記録がありません。';
 }
 function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
 $('exportJson').onclick=()=>download('duema-backup-'+today()+'.json',JSON.stringify(records,null,2),'application/json');
-$('exportCsv').onclick=()=>{const cols=['date','order','opponent','turn','failure','memo'],rows=[cols,...records.map(r=>cols.map(k=>r[k]??''))];const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');download('duema-records-'+today()+'.csv','\ufeff'+csv,'text/csv;charset=utf-8')};
+$('exportCsv').onclick=()=>{const cols=['date','order','opponent','turn','failure','memo','hand','draws','mana'],rows=[cols,...records.map(r=>cols.map(k=>['hand','draws','mana'].includes(k)?JSON.stringify(r[k]||[]):(r[k]??'')))];const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');download('duema-records-'+today()+'.csv','\ufeff'+csv,'text/csv;charset=utf-8')};
 $('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const arr=JSON.parse(await f.text());if(!Array.isArray(arr))throw Error();const ids=new Set(records.map(r=>r.id));let added=0;arr.forEach(r=>{if(r&&r.id&&!ids.has(r.id)){records.push(r);ids.add(r.id);added++}});persist();alert(added+'件の記録を復元しました。')}catch(err){alert('ファイルを読み込めませんでした。バックアップJSONを選んでください。')}e.target.value=''};
 $('clearAll').onclick=()=>{if(confirm('すべての記録を削除します。この操作は取り消せません。')){records=[];persist();resetForm()}};
 render();
